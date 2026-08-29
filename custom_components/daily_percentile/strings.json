@@ -48,5 +48,11 @@
       "invalid_percentiles": "Give one or more numbers between 0 and 100, separated by commas.",
       "invalid_time": "Not a valid time."
     }
+  },
+  "issues": {
+    "recorder_retention": {
+      "title": "Recorder history is too short for \"{name}\"",
+      "description": "The percentiles for **{name}** are computed from the recorder's history after each {window_hours} h window closes, so the recorder has to still hold that window.\n\n`purge_keep_days` is set to **{keep_days}**, and this window needs at least **{required}**. The sensors will keep reporting, but each value will describe only the part of the window the recorder still has, and nothing downstream can tell that apart from a genuine reading.\n\nRaise `purge_keep_days` in your `recorder:` configuration to {required} or more, or widen the window."
+    }
   }
 }

@@ -110,14 +110,36 @@ the window opened, a state that changed after it closed, `unknown` stretches,
 and a lumpy weight distribution where the count-based answer and the time-based
 answer differ.
 
+## What the recorder has to keep
+
+Each window is read out of the recorder **after it closes**, at full resolution —
+every recorded state change, not the hourly long-term statistics, which cannot
+carry a percentile. So the recorder has to still hold the window at that moment.
+
+`purge_keep_days` defaults to **10** and a daily window needs **2**, so this is
+normally free. It is checked anyway, at setup and again at the end of every
+window, because it is the one dependency that fails *silently*: nothing breaks,
+no entity goes unavailable, the percentiles simply start describing the
+surviving tail of each window — and a shorter `purge_keep_days` is exactly the
+change someone makes when a database grows too large. If retention is ever too
+short for a configured window, a repair issue says so by name.
+
+Required is the window rounded up to whole days, plus one for slack:
+
+| window | needs |
+|---|---|
+| 01:00–04:00 | 2 days |
+| a full calendar day | 2 days |
+
+Once computed, the value no longer depends on the source history at all: it is a
+`measurement` sensor of its own, and its long-term statistics outlive the states
+it was derived from.
+
 ## Load
 
 One history read per window per day, on the recorder's own executor. A day of a
 sensor publishing every 20 seconds is a few thousand rows; the work is a sort.
 Nothing is polled.
-
-The recorder must still hold the window when it is read — with the default
-`purge_keep_days: 10` that is never a concern for a daily window.
 
 ## Licence
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
@@ -11,6 +12,7 @@ from functools import partial
 from homeassistant.components.recorder import get_instance, history
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
@@ -25,6 +27,7 @@ from .const import (
     DEFAULT_MIN_MINUTES,
     DEFAULT_PERCENTILES,
     DEFAULT_START_TIME,
+    DOMAIN,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -96,6 +99,28 @@ class PercentileCalculator:
             start = local_at(day - timedelta(days=1), self.start_time)
         return start, end
 
+    @property
+    def window_hours(self) -> float:
+        """How long the window is, in hours."""
+        start, end = self.period_ending_on(dt_util.now().date())
+        return (end - start).total_seconds() / 3600
+
+    @property
+    def required_keep_days(self) -> int:
+        """The least recorder retention this window can be computed from.
+
+        The window is read after it closes, so the recorder must still hold its
+        oldest moment: the window itself, plus a day of slack for the purge
+        running on its own schedule and for a computation that starts late.
+
+        This is the one dependency that can fail silently. Nothing breaks, no
+        entity goes unavailable -- the percentiles simply start describing the
+        surviving tail of each window instead of the window, and a shorter
+        `purge_keep_days` is exactly the change someone makes when a database
+        grows too large.
+        """
+        return math.ceil(self.window_hours / 24) + 1
+
     def last_completed_period(self, now: datetime | None = None) -> tuple[datetime, datetime]:
         """The most recent window that has already finished."""
         now = now or dt_util.now()
@@ -133,7 +158,58 @@ class PercentileCalculator:
             self._unsub()
             self._unsub = None
 
+    @callback
+    def async_check_retention(self) -> None:
+        """Raise a repair if the recorder no longer keeps the window.
+
+        Checked rather than assumed: `purge_keep_days` defaults to 10, which is
+        ample, but it is a global setting this integration does not own and
+        cannot see change. A repair issue puts it in front of whoever shortened
+        it, on the day they do, instead of leaving a series that quietly starts
+        measuring less than it says.
+        """
+        issue_id = f"recorder_retention_{self.entry.entry_id}"
+        keep_days = get_instance(self.hass).keep_days
+        required = self.required_keep_days
+
+        if keep_days >= required:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            _LOGGER.debug(
+                "%s: recorder keeps %d days, this window needs %d",
+                self.entry.title,
+                keep_days,
+                required,
+            )
+            return
+
+        _LOGGER.warning(
+            "%s: recorder purge_keep_days is %d, but a %.1f h window needs at "
+            "least %d days of history. The percentiles will describe only the "
+            "part of each window the recorder still holds",
+            self.entry.title,
+            keep_days,
+            self.window_hours,
+            required,
+        )
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="recorder_retention",
+            translation_placeholders={
+                "name": self.entry.title,
+                "keep_days": str(keep_days),
+                "required": str(required),
+                "window_hours": f"{self.window_hours:.0f}",
+            },
+        )
+
     async def _handle_period_end(self, _now: datetime) -> None:
+        # Re-checked every period, not only at setup: this is where a retention
+        # that was shortened weeks ago first costs something.
+        self.async_check_retention()
         await self.async_refresh()
 
     async def async_refresh(self) -> None:

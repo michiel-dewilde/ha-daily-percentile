@@ -24,6 +24,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: PercentileConfigEntry) -
     calculator.async_start()
     entry.async_on_unload(calculator.async_stop)
 
+    # The window is read out of the recorder after it closes, so the recorder
+    # has to still hold it. Say so now rather than at the first short answer.
+    calculator.async_check_retention()
+
     # Fill in the last completed period now, so a fresh install or a restart
     # does not wait until tomorrow to say anything.
     await calculator.async_refresh()

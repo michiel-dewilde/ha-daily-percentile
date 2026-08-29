@@ -48,5 +48,11 @@
       "invalid_percentiles": "Geef één of meer getallen tussen 0 en 100, gescheiden door komma's.",
       "invalid_time": "Geen geldig tijdstip."
     }
+  },
+  "issues": {
+    "recorder_retention": {
+      "title": "Recorder-geschiedenis is te kort voor \"{name}\"",
+      "description": "De percentielen voor **{name}** worden na elk venster van {window_hours} u uit de geschiedenis van de recorder berekend, dus die moet dat venster nog hebben.\n\n`purge_keep_days` staat op **{keep_days}**, en dit venster heeft er minstens **{required}** nodig. De sensoren blijven melden, maar elke waarde beschrijft dan enkel het stuk van het venster dat de recorder nog heeft — en niets verderop kan dat onderscheiden van een echte meting.\n\nZet `purge_keep_days` in je `recorder:`-configuratie op {required} of meer, of maak het venster ruimer."
+    }
   }
 }
