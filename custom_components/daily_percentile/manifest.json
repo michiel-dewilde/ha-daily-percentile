@@ -1,0 +1,13 @@
+{
+  "domain": "daily_percentile",
+  "name": "Daily percentile",
+  "codeowners": ["@michiel-dewilde"],
+  "config_flow": true,
+  "dependencies": ["recorder"],
+  "documentation": "https://github.com/michiel-dewilde/ha-daily-percentile",
+  "integration_type": "helper",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/michiel-dewilde/ha-daily-percentile/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,52 @@
+{
+  "title": "Dagpercentiel",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Dagpercentiel",
+        "description": "Percentielen van een sensor over een venster dat elke dag terugkeert, gewogen naar de tijd dat elke waarde gold.",
+        "data": {
+          "name": "Naam",
+          "source": "Bronsensor",
+          "start_time": "Venster begint om",
+          "end_time": "Venster eindigt om",
+          "percentiles": "Percentielen",
+          "min_minutes": "Minimale gemeten tijd"
+        },
+        "data_description": {
+          "start_time": "Lokale tijd. Zet dezelfde tijd als het einde voor een volledige kalenderdag.",
+          "end_time": "Lokale tijd. De percentielen worden één keer per dag berekend, op dit moment, over het venster dat net is afgelopen.",
+          "percentiles": "Met komma's gescheiden, één sensor per stuk. Bijvoorbeeld: 10, 50, 90",
+          "min_minutes": "Bij minder gemeten tijd in het venster melden de sensoren onbekend in plaats van een getal."
+        }
+      }
+    },
+    "error": {
+      "invalid_percentiles": "Geef één of meer getallen tussen 0 en 100, gescheiden door komma's.",
+      "invalid_time": "Geen geldig tijdstip."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Dagpercentiel",
+        "data": {
+          "start_time": "Venster begint om",
+          "end_time": "Venster eindigt om",
+          "percentiles": "Percentielen",
+          "min_minutes": "Minimale gemeten tijd"
+        },
+        "data_description": {
+          "start_time": "Lokale tijd. Zet dezelfde tijd als het einde voor een volledige kalenderdag.",
+          "end_time": "Lokale tijd. De percentielen worden één keer per dag berekend, op dit moment, over het venster dat net is afgelopen.",
+          "percentiles": "Met komma's gescheiden, één sensor per stuk. Een percentiel weghalen laat zijn sensor achter; verwijder die in de entiteitenlijst.",
+          "min_minutes": "Bij minder gemeten tijd in het venster melden de sensoren onbekend in plaats van een getal."
+        }
+      }
+    },
+    "error": {
+      "invalid_percentiles": "Geef één of meer getallen tussen 0 en 100, gescheiden door komma's.",
+      "invalid_time": "Geen geldig tijdstip."
+    }
+  }
+}
